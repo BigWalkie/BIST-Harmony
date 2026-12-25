@@ -172,7 +172,7 @@ def detect_bullish_xabcd(df: pd.DataFrame, stop_pct: float = 6.0):
             avg_err = float(np.mean(errs))
             if max_err <= 15.0:
                 kalite = "Yüksek Kalite" if max_err <= 10.0 else "Orta Kalite (Esnek)"
-    harm_puan = 30 if max_err <= 10.0 else 20
+                harm_puan = 30 if max_err <= 10.0 else 20
                 ideal_ad = float(np.mean(rule["ad_xa"]))
                 prz = A - xa * ideal_ad
                 stop = D * (1 - stop_pct / 100.0)
