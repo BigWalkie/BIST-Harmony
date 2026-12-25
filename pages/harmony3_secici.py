@@ -1,5 +1,5 @@
 """
-Harmony3 Secici — Haftada 2-3 Saglam BIST Hissesi Tarama Modulu
+Harmony3 Secici — Haftada 2-3 Saglam BIST 100 Hissesi Tarama Modulu
 Mevcut Harmony2 ve harmony3_backtest_risk.py dosyalarina dokunmaz.
 GitHub'da BIST-Harmony reposuna `pages/harmony3_secici.py` olarak ekleyin.
 
@@ -20,11 +20,19 @@ except ImportError:
 
 
 DEFAULT_BIST = [
-    "THYAO", "PGSUS", "TUPRS", "PETKM", "ASELS", "BIMAS", "MGROS", "SOKM",
-    "EREGL", "KRDMD", "SISE", "FROTO", "TOASO", "TTRAK", "KCHOL", "SAHOL",
-    "TCELL", "TTKOM", "AKBNK", "GARAN", "ISCTR", "YKBNK", "HALKB", "VAKBN",
-    "ALBRK", "TSKB", "ENKAI", "EKGYO", "ALARK", "KOZAL", "ARCLK", "VESTL",
-    "SASA", "HEKTS", "ODAS", "ENERY", "ECZYT", "GUBRF", "CCOLA", "ULKER",
+    "AEFES", "AGHOL", "AGROT", "AKBNK", "AKCNS", "AKFGY", "AKFYE", "AKSA",
+    "AKSEN", "ALARK", "ALBRK", "ALFAS", "ANSGR", "ARCLK", "ASELS", "ASTOR",
+    "BERA", "BFREN", "BIMAS", "BIOEN", "BRSAN", "BRYAT", "BSOKE", "BTCIM",
+    "CANTE", "CCOLA", "CIMSA", "CWENE", "DOAS", "DOHOL", "ECILC", "ECZYT",
+    "EGEEN", "EKGYO", "ENERY", "ENJSA", "ENKAI", "EREGL", "EUPWR", "EUREN",
+    "FROTO", "GARAN", "GESAN", "GUBRF", "HALKB", "HEKTS", "ISCTR", "ISGYO",
+    "ISMEN", "IZENR", "KAYSE", "KCAER", "KCHOL", "KMPUR", "KONTR", "KONYA",
+    "KOZAA", "KOZAL", "KRDMD", "LMKDC", "MAVI", "MGROS", "MIATK", "MPARK",
+    "OBAMS", "ODAS", "OTKAR", "OYAKC", "PASEU", "PETKM", "PGSUS", "QUAGR",
+    "REEDR", "SAHOL", "SASA", "SDTTR", "SISE", "SKBNK", "SMRTG", "SOKM",
+    "TABGD", "TAVHL", "TCELL", "THYAO", "TKFEN", "TOASO", "TSKB", "TTKOM",
+    "TTRAK", "TUKAS", "TUPRS", "TURSG", "ULKER", "VAKBN", "VESBE", "VESTL",
+    "YEOTK", "YKBNK", "ZOREN",
 ]
 
 
@@ -39,7 +47,7 @@ def to_is(sym: str) -> str:
 def download_batch(symbols: list[str], period: str = "3y") -> dict[str, pd.DataFrame]:
     if yf is None:
         raise RuntimeError("yfinance kurulu degil. `pip install yfinance` calistirin.")
-    tickers = [to_is(s) for s in symbols]
+    tickers = list(dict.fromkeys([to_is(s) for s in symbols]))
     raw = yf.download(
         tickers,
         period=period,
@@ -62,8 +70,9 @@ def download_batch(symbols: list[str], period: str = "3y") -> dict[str, pd.DataF
         out[t] = df[cols].dropna().copy()
         return out
 
+    top_cols = set(raw.columns.get_level_values(0))
     for t in tickers:
-        if t in raw.columns.get_level_values(0):
+        if t in top_cols:
             df = raw[t].copy()
             cols = [c for c in ["Open", "High", "Low", "Close", "Volume"] if c in df.columns]
             df = df[cols].dropna()
@@ -267,8 +276,8 @@ def quick_backtest_pf(
 
 
 def main() -> None:
-    st.set_page_config(page_title="Harmony3 Secici · Haftalik 2-3 Hisse", layout="wide")
-    st.title("Harmony3 Seçici — Haftada 2–3 Sağlam BIST Adayı")
+    st.set_page_config(page_title="Harmony3 Secici · BIST 100", layout="wide")
+    st.title("Harmony3 Seçici — BIST 100'den Haftada 2–3 Sağlam Aday")
     st.caption(
         "Likidite (TL), ADX, ATR%, EMA200, XU100 Göreceli Güç (RS) ve 3Y Backtest PF filtresi. "
         "Bilgilendirme amaçlıdır; yatırım tavsiyesi değildir."
@@ -278,11 +287,11 @@ def main() -> None:
         c1, c2, c3, c4 = st.columns(4)
         min_score = c1.slider("Min. Harmony3 Skoru", 40, 90, 60, 5)
         min_adx = c2.slider("Min. ADX(14)", 10, 35, 20, 1)
-        min_rvol = c3.number_input("Min. RVOL (20G)", 0.5, 3.0, 1.10, 0.05)
+        min_rvol = c3.number_input("Min. RVOL (20G)", 0.5, 3.0, 1.05, 0.05)
         min_pf = c4.number_input("Min. 3Y Backtest PF", 0.0, 3.0, 1.20, 0.10)
 
         c5, c6, c7, c8 = st.columns(4)
-        min_tl_vol = c5.number_input("Min. 20G Hacim (Milyon TL)", 10, 2000, 100, 10)
+        min_tl_vol = c5.number_input("Min. 20G Hacim (Milyon TL)", 10, 2000, 50, 10)
         max_atr_pct = c6.number_input("Maks. ATR% (Oynaklık)", 2.0, 12.0, 6.0, 0.5)
         use_ema200 = c7.checkbox("Fiyat > EMA200 Şartı", value=True)
         add_fund = c8.checkbox("İlk 8'e F/K ve PD/DD Ekle", value=True)
@@ -291,19 +300,18 @@ def main() -> None:
         portfolio_tl = r1.number_input("Portföy (TL)", 1000.0, 100_000_000.0, 100_000.0, 5_000.0)
         risk_pct = r2.number_input("İşlem Başı Risk (%)", 0.25, 3.0, 1.0, 0.25)
         tickers_txt = r3.text_area(
-            "Taranacak Hisseler",
+            f"Taranacak Hisseler ({len(DEFAULT_BIST)} BIST 100)",
             value=", ".join(DEFAULT_BIST),
             height=68,
         )
 
-    if st.button("Haftanın 2–3 Adayını Tara", type="primary"):
+    if st.button("BIST 100'den Haftanın 2–3 Adayını Tara", type="primary"):
         syms = [s.strip().upper() for s in tickers_txt.replace("\n", ",").split(",") if s.strip()]
         with st.spinner(f"{len(syms)} hisse + XU100 (3Y) taranıyor..."):
             data_map = download_batch(syms + ["XU100"], period="3y")
 
         xu_df = data_map.get("XU100.IS")
         xu_ret20 = 0.0
-        xu_regime_ok = True
         if xu_df is not None and len(xu_df) >= 60:
             xu_ind = enrich_frame(xu_df)
             last_xu = xu_ind.iloc[-1]
@@ -321,6 +329,7 @@ def main() -> None:
                 )
 
         rows = []
+        near_miss = []
         for s in syms:
             df = data_map.get(to_is(s))
             if df is None or len(df) < 210:
@@ -332,26 +341,19 @@ def main() -> None:
             price = float(last["Close"])
             ret20 = float(((ind["Close"].iloc[-1] / ind["Close"].iloc[-21]) - 1.0) * 100.0)
             rs20 = ret20 - xu_ret20
+            pf, wr, n_tr = quick_backtest_pf(ind, min_score=float(min_score))
 
             # Temel kalite filtreleri
-            if last["st_dir"] != 1:
-                continue
-            if last["h3_score"] < min_score:
-                continue
-            if last["adx14"] < min_adx:
-                continue
-            if last["rvol"] < min_rvol:
-                continue
-            if last["tl_vol_20m"] < min_tl_vol:
-                continue
-            if last["atr_pct"] > max_atr_pct or last["atr_pct"] < 1.0:
-                continue
-            if use_ema200 and price < float(last["ema200"]):
-                continue
-
-            pf, wr, n_tr = quick_backtest_pf(ind, min_score=float(min_score))
-            if pf < min_pf:
-                continue
+            ok = (
+                last["st_dir"] == 1
+                and last["h3_score"] >= min_score
+                and last["adx14"] >= min_adx
+                and last["rvol"] >= min_rvol
+                and last["tl_vol_20m"] >= min_tl_vol
+                and (1.0 <= last["atr_pct"] <= max_atr_pct)
+                and (not use_ema200 or price >= float(last["ema200"]))
+                and pf >= min_pf
+            )
 
             stop_p = max(0.01, price - 2.0 * float(last["atr10"]))
             t1_p = price * 1.12
@@ -360,7 +362,6 @@ def main() -> None:
             lot = int((portfolio_tl * (risk_pct / 100.0)) // risk_sh)
             rr1 = (t1_p - price) / risk_sh
 
-            # Haftalik siralama puani (basit ve dengeli)
             rank_score = (
                 float(last["h3_score"]) * 0.40
                 + min(pf, 3.0) * 15.0
@@ -368,33 +369,40 @@ def main() -> None:
                 + min(float(last["adx14"]), 40.0) * 0.3
             )
 
-            rows.append(
-                {
-                    "Hisse": s,
-                    "Fiyat": round(price, 2),
-                    "H3 Skor": round(float(last["h3_score"]), 1),
-                    "3Y PF": pf,
-                    "Win%": wr,
-                    "İşlem": n_tr,
-                    "ADX": round(float(last["adx14"]), 1),
-                    "RVOL": round(float(last["rvol"]), 2),
-                    "RS 20G%": round(rs20, 1),
-                    "ATR%": round(float(last["atr_pct"]), 2),
-                    "Hacim(MnTL)": round(float(last["tl_vol_20m"]), 0),
-                    "Stop": round(stop_p, 2),
-                    "T1 (+%12)": round(t1_p, 2),
-                    "T2 (+%20)": round(t2_p, 2),
-                    "R:R(T1)": round(rr1, 2),
-                    "Lot(%1)": lot,
-                    "Kalite": round(float(rank_score), 1),
-                }
-            )
+            item = {
+                "Hisse": s,
+                "Fiyat": round(price, 2),
+                "H3 Skor": round(float(last["h3_score"]), 1),
+                "3Y PF": pf,
+                "Win%": wr,
+                "İşlem": n_tr,
+                "ADX": round(float(last["adx14"]), 1),
+                "RVOL": round(float(last["rvol"]), 2),
+                "RS 20G%": round(rs20, 1),
+                "ATR%": round(float(last["atr_pct"]), 2),
+                "Hacim(MnTL)": round(float(last["tl_vol_20m"]), 0),
+                "Stop": round(stop_p, 2),
+                "T1 (+%12)": round(t1_p, 2),
+                "T2 (+%20)": round(t2_p, 2),
+                "R:R(T1)": round(rr1, 2),
+                "Lot(%1)": lot,
+                "Kalite": round(float(rank_score), 1),
+            }
+
+            if ok:
+                rows.append(item)
+            elif last["st_dir"] == 1 and last["tl_vol_20m"] >= min_tl_vol:
+                near_miss.append(item)
 
         if not rows:
             st.info(
-                "Bu sıkı filtrelerden geçen hisse çıkmadı (nakitte beklemek de iyi bir sonuçtur). "
-                "İstersen Min. Skor'u 55'e veya Min. PF'i 1.0'a çekerek geniş bakabilirsin."
+                "Tam filtreden geçen hisse çıkmadı (piyasa zayıfken nakitte kalmak da korumadır). "
+                "Aşağıda ST AL verip eşiğe en yakın 5 izleme adayını görebilirsin."
             )
+            if near_miss:
+                nm_df = pd.DataFrame(near_miss).sort_values("Kalite", ascending=False).head(5).reset_index(drop=True)
+                st.subheader("İzleme Listesi (ST AL · Eşiğin Hemen Altında)")
+                st.dataframe(nm_df, use_container_width=True, hide_index=True)
             return
 
         res_df = pd.DataFrame(rows).sort_values("Kalite", ascending=False).reset_index(drop=True)
